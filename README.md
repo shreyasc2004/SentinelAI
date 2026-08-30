@@ -15,7 +15,7 @@ pip install sentinel-ai
 ## Quick Start
 
 ### 1. Get your API Key
-1. Go to the [SentinelAI Dashboard](https://sentinel-ai.onrender.com).
+1. Go to the [SentinelAI Dashboard](https://sentinel-ai-backend-39po.onrender.com).
 2. Create an account and click **+ New Project**.
 3. *(Optional)* Paste your Discord Webhook URL into the project settings to receive real-time ping alerts in your Discord server when an error occurs.
 4. Copy the generated API Key.
@@ -29,7 +29,7 @@ from sdk import sentinel
 # Initializes the tracker and intercepts all unhandled exceptions
 sentinel.init(
     api_key="YOUR_PROJECT_API_KEY", 
-    backend_url="https://sentinel-ai.onrender.com"
+    backend_url="https://sentinel-ai-backend-39po.onrender.com"
 )
 ```
 
