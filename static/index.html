@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SentinelAI Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #0f172a; color: #f8fafc; }
+        .glass { background: rgba(30, 41, 59, 0.7); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .scrollbar-hide::-webkit-scrollbar { display: none; }
+        .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: { primary: '#3b82f6', secondary: '#8b5cf6' }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="min-h-screen p-6" x-data="errorDashboard()">
+
+    <div class="max-w-6xl mx-auto space-y-8">
+        <!-- Header -->
+        <header class="flex flex-col md:flex-row justify-between items-center gap-4 glass rounded-2xl p-6 shadow-xl">
+            <div>
+                <h1 class="text-3xl font-bold bg-gradient-to-r from-blue-400 to-purple-500 bg-clip-text text-transparent">SentinelAI</h1>
+                <p class="text-slate-400 text-sm mt-1">AI-Powered Production Monitoring</p>
+            </div>
+            <div class="flex items-center gap-4">
+                <select x-model="apiKey" @change="fetchErrors(); initWebSocket()" class="px-4 py-2 bg-slate-800 border border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary text-sm min-w-48 text-white">
+                    <option value="" disabled>Select a Project</option>
+                    <template x-for="project in projects" :key="project.id">
+                        <option :value="project.api_key" x-text="project.name"></option>
+                    </template>
+                </select>
+                <button @click="openSettings" class="text-slate-400 hover:text-white transition-colors p-2 border border-slate-700 rounded-lg bg-slate-800/50" title="Project Settings" x-show="apiKey">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                </button>
+                <button @click="copyApiKey" class="text-slate-400 hover:text-white transition-colors p-2 border border-slate-700 rounded-lg bg-slate-800/50" title="Copy API Key" x-show="apiKey">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                </button>
+                
+                <button @click="showCreateModal = true" class="bg-slate-700 hover:bg-slate-600 text-white px-4 py-2 rounded-lg font-medium transition-colors text-sm">
+                    + New Project
+                </button>
+
+                <button @click="fetchErrors" class="bg-primary hover:bg-blue-600 text-white px-4 py-2 rounded-lg font-medium transition-colors text-sm flex items-center gap-2">
+                    <span x-show="loading" class="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full"></span>
+                    Refresh
+                </button>
+                
+                <button @click="logout" class="text-slate-400 hover:text-red-400 text-sm font-medium transition-colors ml-4">
+                    Logout
+                </button>
+            </div>
+        </header>
+
+        <!-- Error Feed -->
+        <div class="space-y-6">
+            <template x-if="errors.length === 0 && !loading">
+                <div class="text-center py-12 glass rounded-2xl">
+                    <p class="text-slate-400">No errors found or invalid API key.</p>
+                </div>
+            </template>
+
+            <template x-for="error in errors" :key="error.id">
+                <div class="glass rounded-2xl overflow-hidden shadow-lg transition-transform hover:-translate-y-1 duration-300">
+                    <!-- Error Header -->
+                    <div class="bg-red-900/30 border-b border-red-500/20 p-4 flex justify-between items-start">
+                        <div>
+                            <div class="flex items-center gap-3">
+                                <span class="px-2 py-1 bg-red-500/20 text-red-400 rounded text-xs font-bold uppercase tracking-wider" x-text="error.error_type"></span>
+                                <template x-if="error.occurrences > 1">
+                                    <span class="px-2 py-1 bg-orange-500/20 text-orange-400 border border-orange-500/30 rounded text-xs font-bold flex items-center gap-1 shadow-[0_0_10px_rgba(249,115,22,0.2)]">
+                                        🔥 <span x-text="error.occurrences + ' Occurrences'"></span>
+                                    </span>
+                                </template>
+                            </div>
+                            <h3 class="text-xl font-semibold mt-2" x-text="error.error_message"></h3>
+                        </div>
+                        <div class="text-right flex flex-col gap-1">
+                            <span class="text-slate-500 text-xs">First seen: <span x-text="formatDate(error.created_at)"></span></span>
+                            <template x-if="error.occurrences > 1">
+                                <span class="text-slate-400 text-xs font-medium">Last seen: <span x-text="formatDate(error.last_seen_at)"></span></span>
+                            </template>
+                        </div>
+                    </div>
+
+                    <!-- Details Layout -->
+                    <div class="p-6 grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        
+                        <!-- Left Column: Stack Trace & Locals -->
+                        <div class="space-y-4">
+                            <div>
+                                <h4 class="text-slate-400 text-xs uppercase tracking-wider mb-2 font-semibold">Raw Stack Trace</h4>
+                                <div class="bg-black/50 rounded-lg p-4 overflow-x-auto border border-slate-800">
+                                    <pre class="text-red-400 text-xs font-mono whitespace-pre-wrap leading-relaxed" x-text="error.stack_trace"></pre>
+                                </div>
+                            </div>
+                            
+                            <template x-if="error.context_locals">
+                                <div>
+                                    <h4 class="text-slate-400 text-xs uppercase tracking-wider mb-2 font-semibold">Local Variables</h4>
+                                    <div class="bg-black/50 rounded-lg p-4 overflow-x-auto border border-slate-800">
+                                        <pre class="text-green-400 text-xs font-mono whitespace-pre-wrap leading-relaxed" x-text="error.context_locals"></pre>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+
+                        <!-- Right Column: AI Analysis -->
+                        <div class="space-y-4">
+                            <template x-if="!error.ai_explanation">
+                                <div class="h-full flex flex-col items-center justify-center bg-slate-800/30 rounded-lg border border-slate-700/50 p-6">
+                                    <div class="animate-pulse flex flex-col items-center">
+                                        <div class="h-8 w-8 text-purple-400 mb-2">
+                                            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
+                                        </div>
+                                        <p class="text-slate-400 text-sm">AI is currently analyzing this crash...</p>
+                                    </div>
+                                </div>
+                            </template>
+
+                            <template x-if="error.ai_explanation">
+                                <div class="space-y-4 h-full">
+                                    <div class="bg-purple-900/20 border border-purple-500/20 rounded-lg p-5">
+                                        <h4 class="text-purple-400 text-xs uppercase tracking-wider mb-2 font-bold flex items-center gap-2">
+                                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" /></svg>
+                                            AI Root Cause Analysis
+                                        </h4>
+                                        <p class="text-slate-200 text-sm leading-relaxed" x-text="error.ai_explanation"></p>
+                                    </div>
+
+                                    <div class="bg-blue-900/20 border border-blue-500/20 rounded-lg p-5">
+                                        <h4 class="text-blue-400 text-xs uppercase tracking-wider mb-2 font-bold flex items-center gap-2">
+                                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" /></svg>
+                                            Suggested Fix
+                                        </h4>
+                                        <div class="bg-black/50 rounded p-4 border border-slate-800 overflow-x-auto">
+                                            <pre class="text-slate-300 text-sm font-mono whitespace-pre-wrap leading-relaxed" x-text="error.ai_fix"></pre>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Status Actions -->
+                                    <div class="flex gap-4 mt-4">
+                                        <button @click="updateStatus(error.id, 'resolved')" class="flex-1 bg-green-600/20 hover:bg-green-600/40 text-green-400 border border-green-500/30 font-medium py-2 px-4 rounded-lg transition-colors flex items-center justify-center gap-2 text-sm">
+                                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
+                                            Mark as Resolved
+                                        </button>
+                                        <button @click="updateStatus(error.id, 'ignored')" class="flex-1 bg-slate-700/50 hover:bg-slate-700 text-slate-300 border border-slate-600 font-medium py-2 px-4 rounded-lg transition-colors flex items-center justify-center gap-2 text-sm">
+                                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" /></svg>
+                                            Ignore Error
+                                        </button>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+                </div>
+            </template>
+        </div>
+    </div>
+
+    <!-- Create Project Modal -->
+    <div x-show="showCreateModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4" style="display: none;">
+        <div @click.outside="showCreateModal = false" class="glass rounded-2xl p-8 max-w-md w-full shadow-2xl relative border border-slate-700">
+            <h2 class="text-2xl font-bold text-white mb-6">Create New Project</h2>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1 uppercase tracking-wide">Project Name</label>
+                    <input type="text" x-model="newProjectName" class="w-full px-4 py-3 bg-slate-900/50 border border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary text-sm text-white" placeholder="My Awesome App">
+                </div>
+                
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1 uppercase tracking-wide">Discord Webhook URL (Optional)</label>
+                    <input type="text" x-model="newProjectWebhook" class="w-full px-4 py-3 bg-slate-900/50 border border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary text-sm text-white" placeholder="https://discord.com/api/webhooks/...">
+                </div>
+            </div>
+
+            <div class="mt-8 flex gap-4">
+                <button @click="showCreateModal = false" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-300 py-3 rounded-xl font-medium transition-colors border border-slate-700">Cancel</button>
+                <button @click="submitProject" class="flex-1 bg-primary hover:bg-blue-600 text-white py-3 rounded-xl font-semibold transition-colors flex justify-center items-center gap-2 shadow-lg shadow-primary/30">
+                    <span x-show="loading" class="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full"></span>
+                    Create Project
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div x-show="showSettingsModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4" style="display: none;">
+        <div @click.outside="showSettingsModal = false" class="glass rounded-2xl p-8 max-w-md w-full shadow-2xl relative border border-slate-700">
+            <h2 class="text-2xl font-bold text-white mb-6">Project Settings</h2>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1 uppercase tracking-wide">Discord Webhook URL</label>
+                    <input type="text" x-model="editProjectWebhook" class="w-full px-4 py-3 bg-slate-900/50 border border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary text-sm text-white" placeholder="https://discord.com/api/webhooks/...">
+                </div>
+            </div>
+
+            <div class="mt-8 flex gap-4">
+                <button @click="showSettingsModal = false" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-300 py-3 rounded-xl font-medium transition-colors border border-slate-700">Cancel</button>
+                <button @click="saveSettings" class="flex-1 bg-green-600/80 hover:bg-green-600 text-white py-3 rounded-xl font-semibold transition-colors flex justify-center items-center gap-2 shadow-lg shadow-green-600/30">
+                    <span x-show="loading" class="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full"></span>
+                    Save Changes
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function errorDashboard() {
+            return {
+                jwtToken: localStorage.getItem('smart_error_jwt') || '',
+                apiKey: localStorage.getItem('smart_error_api_key') || '',
+                projects: [],
+                errors: [],
+                loading: false,
+                ws: null,
+                showCreateModal: false,
+                showSettingsModal: false,
+                newProjectName: '',
+                newProjectWebhook: '',
+                editProjectWebhook: '',
+
+                init() {
+                    if (!this.jwtToken) {
+                        window.location.href = '/login';
+                        return;
+                    }
+
+                    this.$watch('apiKey', value => {
+                        localStorage.setItem('smart_error_api_key', value);
+                        this.initWebSocket();
+                    });
+                    
+                    this.fetchProjects().then(() => {
+                        if (this.apiKey) {
+                            this.fetchErrors();
+                            this.initWebSocket();
+                        }
+                    });
+                },
+
+                logout() {
+                    localStorage.removeItem('smart_error_jwt');
+                    localStorage.removeItem('smart_error_api_key');
+                    window.location.href = '/login';
+                },
+
+                async fetchProjects() {
+                    try {
+                        const response = await fetch('/api/projects', {
+                            headers: { 'Authorization': `Bearer ${this.jwtToken}` }
+                        });
+                        if (response.ok) {
+                            this.projects = await response.json();
+                            if (this.projects.length > 0 && !this.apiKey) {
+                                this.apiKey = this.projects[0].api_key;
+                            }
+                        } else if (response.status === 401) {
+                            this.logout();
+                        }
+                    } catch (err) {
+                        console.error("Failed to load projects", err);
+                    }
+                },
+
+                async submitProject() {
+                    if (!this.newProjectName) return;
+                    this.loading = true;
+                    
+                    try {
+                        const response = await fetch('/api/projects', {
+                            method: 'POST',
+                            headers: { 
+                                'Content-Type': 'application/json',
+                                'Authorization': `Bearer ${this.jwtToken}`
+                            },
+                            body: JSON.stringify({ name: this.newProjectName, discord_webhook_url: this.newProjectWebhook || null })
+                        });
+                        if (response.ok) {
+                            const newProject = await response.json();
+                            this.projects.push(newProject);
+                            
+                            this.showCreateModal = false;
+                            this.newProjectName = '';
+                            this.newProjectWebhook = '';
+                            
+                            // Wait for DOM to render the new <option> before selecting it
+                            this.$nextTick(() => {
+                                this.apiKey = newProject.api_key;
+                                this.fetchErrors();
+                                this.initWebSocket();
+                                // Immediately copy API key for convenience
+                                this.copyApiKey();
+                            });
+                        }
+                    } catch (err) {
+                        console.error("Failed to create project", err);
+                    } finally {
+                        this.loading = false;
+                    }
+                },
+                
+                copyApiKey() {
+                    navigator.clipboard.writeText(this.apiKey).then(() => {
+                        alert("API Key copied to clipboard! Paste it into test_app.py");
+                    }).catch(err => {
+                        alert("API Key: " + this.apiKey);
+                    });
+                },
+
+                openSettings() {
+                    const currentProject = this.projects.find(p => p.api_key === this.apiKey);
+                    if (currentProject) {
+                        this.editProjectWebhook = currentProject.discord_webhook_url || '';
+                        this.showSettingsModal = true;
+                    }
+                },
+                
+                async saveSettings() {
+                    this.loading = true;
+                    try {
+                        const response = await fetch(`/api/projects/${this.apiKey}`, {
+                            method: 'PATCH',
+                            headers: { 
+                                'Content-Type': 'application/json',
+                                'Authorization': `Bearer ${this.jwtToken}`
+                            },
+                            body: JSON.stringify({ discord_webhook_url: this.editProjectWebhook || null })
+                        });
+                        
+                        if (response.ok) {
+                            const updatedProject = await response.json();
+                            const index = this.projects.findIndex(p => p.api_key === this.apiKey);
+                            if (index !== -1) {
+                                this.projects[index] = updatedProject;
+                            }
+                            this.showSettingsModal = false;
+                        } else {
+                            alert("Failed to update settings.");
+                        }
+                    } catch (err) {
+                        console.error("Error saving settings", err);
+                    } finally {
+                        this.loading = false;
+                    }
+                },
+
+                initWebSocket() {
+                    if (!this.apiKey) return;
+                    if (this.ws) {
+                        this.ws.close();
+                    }
+                    
+                    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+                    const wsUrl = `${protocol}//${window.location.host}/ws/${this.apiKey}`;
+                    
+                    this.ws = new WebSocket(wsUrl);
+                    
+                    this.ws.onmessage = (event) => {
+                        const data = JSON.parse(event.data);
+                        console.log("WebSocket update:", data);
+                        // Instantly refresh the UI when the server broadcasts an event
+                        this.fetchErrors(true);
+                    };
+                    
+                    this.ws.onclose = () => {
+                        setTimeout(() => this.initWebSocket(), 5000);
+                    };
+                },
+
+                async fetchErrors(silent = false) {
+                    if (!this.apiKey) {
+                        alert("Please enter an API Key first.");
+                        return;
+                    }
+                    if (!silent) this.loading = true;
+                    
+                    try {
+                        const response = await fetch('/api/errors', {
+                            headers: {
+                                'x-api-key': this.apiKey,
+                                'Authorization': `Bearer ${this.jwtToken}`
+                            }
+                        });
+                        
+                        if (response.ok) {
+                            this.errors = await response.json();
+                        } else {
+                            if(!silent) alert("Failed to fetch errors. Check your API Key.");
+                        }
+                    } catch (error) {
+                        console.error("Error fetching data:", error);
+                    } finally {
+                        if (!silent) this.loading = false;
+                    }
+                },
+
+                async updateStatus(errorId, status) {
+                    try {
+                        const response = await fetch(`/api/errors/${errorId}/status`, {
+                            method: 'PATCH',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'x-api-key': this.apiKey,
+                                'Authorization': `Bearer ${this.jwtToken}`
+                            },
+                            body: JSON.stringify({ status: status })
+                        });
+                        
+                        if (response.ok) {
+                            // Remove the error from the UI immediately
+                            this.errors = this.errors.filter(e => e.id !== errorId);
+                        } else {
+                            alert("Failed to update error status.");
+                        }
+                    } catch (error) {
+                        console.error("Error updating status:", error);
+                    }
+                },
+
+                formatDate(dateString) {
+                    const date = new Date(dateString);
+                    return date.toLocaleString();
+                }
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+fastapi
+uvicorn
+sqlalchemy
+psycopg2-binary
+pydantic
+pydantic-settings
+langchain
+langchain-google-genai
+langchain-core
+python-dotenv
+websockets
+PyJWT
+passlib[bcrypt]
+python-multipart
+email-validator
