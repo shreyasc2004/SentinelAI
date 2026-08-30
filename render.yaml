@@ -15,7 +15,6 @@ services:
       - key: JWT_SECRET_KEY
         sync: false
     
-  # The PostgreSQL Database
-  - type: psql
-    name: sentinel-ai-db
+databases:
+  - name: sentinel-ai-db
     plan: free
