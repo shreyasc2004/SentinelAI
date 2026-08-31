@@ -97,23 +97,57 @@
                     <!-- Details Layout -->
                     <div class="p-6 grid grid-cols-1 lg:grid-cols-2 gap-6">
                         
-                        <!-- Left Column: Stack Trace & Locals -->
-                        <div class="space-y-4">
-                            <div>
-                                <h4 class="text-slate-400 text-xs uppercase tracking-wider mb-2 font-semibold">Raw Stack Trace</h4>
-                                <div class="bg-black/50 rounded-lg p-4 overflow-x-auto border border-slate-800">
+                        <!-- Left Column: Context Tabs -->
+                        <div x-data="{ activeTab: 'code' }" class="flex flex-col h-full bg-slate-900/50 rounded-xl border border-slate-700/50 overflow-hidden">
+                            <!-- Tab Navigation -->
+                            <div class="flex border-b border-slate-700 bg-slate-800/50 overflow-x-auto scrollbar-hide">
+                                <template x-if="error.source_code_context">
+                                    <button @click="activeTab = 'code'" :class="{'bg-slate-700 text-blue-400': activeTab === 'code', 'text-slate-400 hover:text-slate-200 hover:bg-slate-700/50': activeTab !== 'code'}" class="px-4 py-3 text-xs font-semibold uppercase tracking-wider transition-colors whitespace-nowrap flex items-center gap-2">
+                                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" /></svg>
+                                        Source Code
+                                    </button>
+                                </template>
+                                
+                                <template x-if="error.recent_logs">
+                                    <button @click="activeTab = 'logs'" :class="{'bg-slate-700 text-yellow-400': activeTab === 'logs', 'text-slate-400 hover:text-slate-200 hover:bg-slate-700/50': activeTab !== 'logs'}" class="px-4 py-3 text-xs font-semibold uppercase tracking-wider transition-colors whitespace-nowrap flex items-center gap-2 border-l border-slate-700">
+                                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16" /></svg>
+                                        Log Trail
+                                    </button>
+                                </template>
+
+                                <button @click="activeTab = 'stack'" :class="{'bg-slate-700 text-red-400': activeTab === 'stack', 'text-slate-400 hover:text-slate-200 hover:bg-slate-700/50': activeTab !== 'stack'}" class="px-4 py-3 text-xs font-semibold uppercase tracking-wider transition-colors whitespace-nowrap border-l border-slate-700">
+                                    Stack Trace
+                                </button>
+                                
+                                <template x-if="error.context_locals">
+                                    <button @click="activeTab = 'locals'" :class="{'bg-slate-700 text-green-400': activeTab === 'locals', 'text-slate-400 hover:text-slate-200 hover:bg-slate-700/50': activeTab !== 'locals'}" class="px-4 py-3 text-xs font-semibold uppercase tracking-wider transition-colors whitespace-nowrap border-l border-slate-700">
+                                        Variables
+                                    </button>
+                                </template>
+                            </div>
+
+                            <!-- Tab Content -->
+                            <div class="p-0 flex-1 overflow-y-auto max-h-[600px] bg-[#0d1117]">
+                                <!-- Source Code Tab -->
+                                <div x-show="activeTab === 'code'" class="p-4 h-full">
+                                    <pre class="text-blue-300 text-xs font-mono whitespace-pre-wrap leading-relaxed" x-text="error.source_code_context || 'No source code available.'"></pre>
+                                </div>
+                                
+                                <!-- Logs Tab -->
+                                <div x-show="activeTab === 'logs'" class="p-4 h-full" style="display: none;">
+                                    <pre class="text-yellow-300 text-xs font-mono whitespace-pre-wrap leading-relaxed" x-text="error.recent_logs || 'No logs available.'"></pre>
+                                </div>
+
+                                <!-- Stack Trace Tab -->
+                                <div x-show="activeTab === 'stack'" class="p-4 h-full" style="display: none;">
                                     <pre class="text-red-400 text-xs font-mono whitespace-pre-wrap leading-relaxed" x-text="error.stack_trace"></pre>
                                 </div>
-                            </div>
-                            
-                            <template x-if="error.context_locals">
-                                <div>
-                                    <h4 class="text-slate-400 text-xs uppercase tracking-wider mb-2 font-semibold">Local Variables</h4>
-                                    <div class="bg-black/50 rounded-lg p-4 overflow-x-auto border border-slate-800">
-                                        <pre class="text-green-400 text-xs font-mono whitespace-pre-wrap leading-relaxed" x-text="error.context_locals"></pre>
-                                    </div>
+                                
+                                <!-- Locals Tab -->
+                                <div x-show="activeTab === 'locals'" class="p-4 h-full" style="display: none;">
+                                    <pre class="text-green-400 text-xs font-mono whitespace-pre-wrap leading-relaxed" x-text="error.context_locals"></pre>
                                 </div>
-                            </template>
+                            </div>
                         </div>
 
                         <!-- Right Column: AI Analysis -->

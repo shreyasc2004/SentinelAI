@@ -3,7 +3,7 @@ from sdk import sentinel
 
 # Initialize the tracker with a dummy API key (we will replace this with a real one after creating a project)
 # NOTE: Replace 'YOUR_API_KEY_HERE' with a real API key from the dashboard
-sentinel.init(api_key="YOUR_API_KEY_HERE", backend_url="http://localhost:8000")
+sentinel.init(api_key="c6e96dc8-ce36-44b9-8a2b-517f22a93c92", backend_url="http://localhost:8000")
 
 def process_payment(user_id: int):
     # This dictionary simulates a database lookup

@@ -22,7 +22,9 @@ class ErrorIngestSchema(BaseModel):
     error_type: str
     error_message: str
     stack_trace: str
-    context_locals: Optional[str] = None
+    context_locals: str | None = None
+    source_code_context: str | None = None
+    recent_logs: str | None = None
 
 class ErrorResponseSchema(BaseModel):
     id: str
@@ -30,7 +32,9 @@ class ErrorResponseSchema(BaseModel):
     error_type: str
     error_message: str
     stack_trace: str
-    context_locals: Optional[str]
+    context_locals: str | None
+    source_code_context: str | None
+    recent_logs: str | None
     ai_explanation: Optional[str]
     ai_fix: Optional[str]
     status: str

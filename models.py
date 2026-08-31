@@ -31,6 +31,8 @@ class ErrorEvent(Base):
     error_message = Column(Text, nullable=False)
     stack_trace = Column(Text, nullable=False)
     context_locals = Column(Text, nullable=True) # Serialized JSON of locals
+    source_code_context = Column(Text, nullable=True) # Snippets of files involved in the traceback
+    recent_logs = Column(Text, nullable=True) # Log trail before crash
     ai_explanation = Column(Text, nullable=True)
     ai_fix = Column(Text, nullable=True)
     status = Column(String, default="unresolved") # unresolved, resolved, ignored

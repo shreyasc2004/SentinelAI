@@ -1,27 +1,36 @@
 # SentinelAI SDK
 
-A Python SDK that automatically catches unhandled exceptions in your production applications and uses AI to suggest code fixes in real-time.
+A production-grade error monitoring platform and Python SDK that automatically intercepts application crashes and uses AI to debug them in real-time. 
 
-## How It Works
-When your application crashes, the SDK intercepts the crash, extracts the stack trace and the local variables, and sends them to the SentinelAI backend. The backend uses an LLM to analyze the crash context, generating an explanation and a suggested fix, which is instantly broadcasted to your dashboard and Discord.
+Unlike traditional error trackers that only show stack traces, SentinelAI acts as a "God-Mode" debugging assistant by capturing massive amounts of context and feeding it directly to large language models (like Llama 3 or Google Gemma) for instant root cause analysis.
 
-## Installation
+## 🚀 Features (The 4 Pillars of Context)
 
-Install the SDK directly via pip:
+When a crash occurs in your Python application, the Sentinel SDK automatically intercepts the `sys.excepthook` and captures:
+
+1. **Raw Stack Trace:** The exact execution path leading to the crash.
+2. **Local Variables:** A snapshot of all variables in memory at the exact moment of failure.
+3. **Multi-File Source Code Context:** The SDK physically reads your file system, traversing the stack trace to extract the exact snippets of code from *every single file* involved in the crash.
+4. **Log Trail (Pre-Crash):** A chronological buffer of the last 50 `logging` events that occurred in the milliseconds leading up to the failure.
+
+The backend ingests this massive payload and feeds it to the AI, which generates a **Root Cause Explanation** and a **Suggested Code Fix** instantly on your dashboard.
+
+## 📦 Installation
+
 ```bash
 pip install sentinel-ai
 ```
 
-## Quick Start
+## 🛠️ Quick Start
 
 ### 1. Get your API Key
-1. Go to the [SentinelAI Dashboard](https://sentinel-ai-backend-39po.onrender.com).
+1. Deploy this backend or go to your self-hosted dashboard.
 2. Create an account and click **+ New Project**.
-3. *(Optional)* Paste your Discord Webhook URL into the project settings to receive real-time ping alerts in your Discord server when an error occurs.
+3. *(Optional)* Paste your Discord Webhook URL into the project settings to receive real-time ping alerts in your Discord server.
 4. Copy the generated API Key.
 
 ### 2. Add it to your code
-Place this at the very top of your main application file:
+Place this at the very top of your main application file (e.g., `main.py`):
 
 ```python
 from sdk import sentinel
@@ -29,8 +38,13 @@ from sdk import sentinel
 # Initializes the tracker and intercepts all unhandled exceptions
 sentinel.init(
     api_key="YOUR_PROJECT_API_KEY", 
-    backend_url="https://sentinel-ai-backend-39po.onrender.com"
+    backend_url="https://your-backend-url.onrender.com" # Replace with your live URL
 )
 ```
 
-That's it! Whenever your application crashes, the error and AI analysis will instantly appear on your dashboard.
+That's it! Sentinel runs completely invisibly in the background. If your application ever throws an unhandled exception, it will silently capture the 4 pillars of context and broadcast the AI analysis directly to your dashboard.
+
+## 🖥️ Architecture
+- **Backend:** FastAPI, SQLAlchemy, PostgreSQL, WebSockets
+- **Frontend:** HTML5, Alpine.js, Tailwind CSS
+- **AI Integration:** LangChain, OpenRouter (Llama 3, Gemma, Nemotron)

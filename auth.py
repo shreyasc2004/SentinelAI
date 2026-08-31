@@ -10,7 +10,7 @@ import os
 from database import get_db
 import models
 
-SECRET_KEY = os.getenv("SECRET_KEY", "super-secret-default-key-for-mvp")
+SECRET_KEY = os.getenv("JWT_SECRET_KEY", "super-secret-default-key-for-mvp")
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 24 * 7 # 7 days
 

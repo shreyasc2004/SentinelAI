@@ -19,6 +19,20 @@ from services.langchain_service import analyze_error
 # Create tables for SQLite locally
 Base.metadata.create_all(bind=engine)
 
+# Auto-migrate: Add the new columns if they don't exist (works for both SQLite and Postgres)
+from sqlalchemy import text
+try:
+    with engine.begin() as conn:
+        conn.execute(text("ALTER TABLE errors ADD COLUMN source_code_context TEXT"))
+except Exception:
+    pass
+
+try:
+    with engine.begin() as conn:
+        conn.execute(text("ALTER TABLE errors ADD COLUMN recent_logs TEXT"))
+except Exception:
+    pass
+
 app = FastAPI(title="SentinelAI API")
 
 # Mount static files
@@ -112,8 +126,10 @@ def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depend
 # --- END AUTHENTICATION ROUTES ---
 
 def get_project_by_api_key(api_key: str, db: Session):
+    print(f"--- DEBUG: Received API Key: '{api_key}' ---")
     project = db.query(models.Project).filter(models.Project.api_key == api_key).first()
     if not project:
+        print("--- DEBUG: Project not found in DB! ---")
         raise HTTPException(status_code=401, detail="Invalid API Key")
     return project
 
@@ -157,7 +173,9 @@ def process_error_background(error_id: str):
             error_type=error_event.error_type,
             error_message=error_event.error_message,
             stack_trace=error_event.stack_trace,
-            context_locals=error_event.context_locals or ""
+            context_locals=error_event.context_locals or "",
+            source_code_context=error_event.source_code_context,
+            recent_logs=error_event.recent_logs
         )
         
         # Save AI analysis to DB
@@ -234,7 +252,9 @@ def ingest_error(
         error_type=payload.error_type,
         error_message=payload.error_message,
         stack_trace=payload.stack_trace,
-        context_locals=payload.context_locals
+        context_locals=payload.context_locals,
+        source_code_context=payload.source_code_context,
+        recent_logs=payload.recent_logs
     )
     db.add(db_error)
     db.commit()
