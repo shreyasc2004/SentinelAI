@@ -24,7 +24,7 @@ class SentinelLogHandler(logging.Handler):
 class Sentinel:
     def __init__(self, api_key: str, backend_url: str = "http://localhost:8000"):
         self.api_key = api_key
-        self.backend_url = backend_url
+        self.backend_url = backend_url.rstrip("/")
         self._original_excepthook = sys.excepthook
         sys.excepthook = self._custom_excepthook
         

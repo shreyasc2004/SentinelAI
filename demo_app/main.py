@@ -8,7 +8,7 @@ from sdk import sentinel
 from billing import checkout_cart
 
 # NOTE: Replace this with a real API key from your local dashboard
-sentinel.init(api_key="YOUR_PROJECT_API_KEY", backend_url="http://localhost:8000")
+sentinel.init(api_key="8b6eaa2d-7e39-45b5-aa72-087e99260d21", backend_url="https://sentinel-ai-backend-39po.onrender.com")
 
 import logging
 logging.basicConfig(level=logging.INFO)
